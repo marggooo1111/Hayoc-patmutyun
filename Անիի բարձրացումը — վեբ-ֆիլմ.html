@@ -1,0 +1,163 @@
+<!doctype html><html lang="hy"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Անիի բարձրացումը</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+Armenian:wght@400;700&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<style>
+:root{--ink:#140d07;--gold:#c9973f;--parch:#ead9b0;box-sizing:border-box;color-scheme:dark;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html,body{height:100%;margin:0;background:var(--ink);overflow:hidden;color:var(--parch);font-family:"Noto Serif Armenian",Sylfaen,Georgia,serif}
+canvas{position:fixed;inset:0;width:100%;height:100%}
+#fade{position:fixed;inset:0;background:#000;pointer-events:none}
+.bar{position:fixed;left:0;right:0;height:6vh;background:#000;pointer-events:none}
+#sub{position:fixed;left:7vw;right:7vw;bottom:calc(11vh + env(safe-area-inset-bottom,0px));text-align:center;font-size:clamp(14px,2.1vw,26px);line-height:1.55;text-shadow:0 0 3px #000,0 2px 10px #000}
+#card{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;pointer-events:none;opacity:0;padding:0 8vw;text-shadow:0 3px 18px #000}
+#card h1{margin:0;font-size:clamp(24px,5.6vw,72px);color:var(--gold);letter-spacing:.03em}
+#card p{margin:.6em 0 0;font-size:clamp(15px,2.5vw,32px);line-height:1.5;max-width:30em}
+#tag{position:fixed;top:calc(7vh + env(safe-area-inset-top,0px));left:5vw;font-size:12px;opacity:.7}
+#ctl{position:fixed;left:3vw;right:3vw;bottom:calc(1vh + env(safe-area-inset-bottom,0px));display:flex;gap:10px;align-items:center;z-index:5;font-size:13px}
+#ctl input{flex:1;accent-color:var(--gold)}
+button{font:inherit;color:var(--parch);background:#2a1a0e;border:1px solid var(--gold);border-radius:4px;padding:6px 12px;cursor:pointer}
+#start{position:fixed;inset:0;z-index:9;background:var(--ink);display:flex;flex-direction:column;gap:18px;align-items:center;justify-content:center;text-align:center;padding:6vw}
+#start h1{margin:0;color:var(--gold);font-size:clamp(26px,6vw,64px)}
+#start p{margin:0;max-width:34em;opacity:.8;line-height:1.5}
+#start button{font-size:20px;padding:12px 32px}
+</style></head><body>
+<canvas id="c3"></canvas><canvas id="c2"></canvas><div id="fade"></div>
+<div class="bar" style="top:0"></div><div class="bar" style="bottom:0"></div>
+<div id="tag"></div><div id="card"></div><div id="sub"></div>
+<div id="ctl"><button id="pp">❚❚</button><input id="sk" type="range" min="0" max="1" step="0.1" value="0" aria-label="Ժամանակ"><span id="tm">0:00</span><button id="snd">Ձայն</button><button id="fs">⛶</button></div>
+<div id="start"><h1>ԱՆԻԻ ԲԱՐՁՐԱՑՈՒՄԸ</h1><p>Աշոտ III Ողորմածի և Սմբատ II Տիեզերակալի օրոք։ Վավերագրական անիմացիոն ֆիլմ՝ մոտ 6 րոպե։ Լավագույն դիտումը՝ ամբողջ էկրանով և ձայնով։</p><button id="go">Սկսել ֆիլմը</button><p id="vn"></p></div>
+<script>
+const $=id=>document.getElementById(id),P=(a,b,p)=>a.map((v,i)=>v+(b[i]-v)*p),cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),sm=p=>p*p*(3-2*p);
+let sd=7;const rnd=()=>(sd=sd*16807%2147483647)/2147483647;
+const S=[
+{d:14,m:3,k:[[-330,80,420,-60,10,0],[-110,45,170,0,0,0]],s:'Արարատյան լեռնաշխարհ։ Բագրատունյաց Հայաստանի X դարը։'},
+{d:18,m:'m',v:'intro',c:['ԱՆԻԻ ԲԱՐՁՐԱՑՈՒՄԸ','Աշոտ III Ողորմածի և Սմբատ II Տիեզերակալի օրոք'],s:'Այս ֆիլմը պատմում է Աշոտ III Ողորմածի և Սմբատ II Տիեզերակալի օրոք Անիի վերելքի մասին։'},
+{d:34,m:3,int:1,k:[[600,4.5,22,600,3.5,-10],[600,3.2,4,600,3.4,-16]],c:['ԱՇՈՏ III ՈՂՈՐՄԱԾ','953–977 թթ.'],s:'Աշոտ III Ողորմածը գահակալեց 953 թվականին և կառավարեց մինչև 977-ը։ Նրա գահակալությունը նշանավորվեց գթասրտությամբ և երկրի հզորացման քաղաքականությամբ։'},
+{d:22,m:'m',v:'move',s:'961 թվականին Բագրատունյաց Հայաստանի մայրաքաղաքը Կարսից տեղափոխվեց Անի։'},
+{d:28,m:3,k:[[-20,5,100,0,6,0],[0,70,115,0,0,0]],c:['961 ԹՎԱԿԱՆ','ԱՆԻՆ ԴԱՌՆՈՒՄ Է ՀԱՅԱՍՏԱՆԻ ՄԱՅՐԱՔԱՂԱՔԸ'],s:'Անին դառնում է Հայաստանի մայրաքաղաքը՝ հզոր պարիսպներով, քարե շինություններով, եկեղեցիներով, քաղաքային դարպասներով և աշխույժ շուկայով։'},
+{d:36,m:3,walls:1,o:[125,38,24,.2,1.1],s:'Անին գտնվում էր Ախուրյան գետի մոտ՝ բարձր հրվանդանի վրա։ Կառուցվում են Աշոտաշեն պարիսպները՝ քաղաքի պաշտպանական համակարգի մաս։'},
+{d:34,m:'m',v:'byz',s:'Բյուզանդական կայսրությունը վտանգ էր ներկայացնում հայկական տարածքների համար։ Քարտեզի վրա են Կայսիկների ամիրայությունը, Արշարունիքը, Արևմտյան Տարոնը, Տայքը և Վասպուրականը։'},
+{d:34,m:'m',v:'unity',s:'Հայկական թագավորություններ՝ Վասպուրականի, Կարսի կամ Վանանդի, Կյուրիկյան, Սյունիքի և Փառիսոսի։ Բագրատունյաց Հայաստանի շուրջ ձևավորվում է միասնության պատկեր։'},
+{d:24,m:'m',v:'war',s:'974 թվականին Հովհաննես Չմշկիկը մտավ Արևմտյան Հայաստանի սահմաններ։ Աշոտ III-ի հրամանով սկսվեց հայկական զորքերի հավաքը։'},
+{d:40,m:3,army:1,k:[[1000,150,150,1000,0,-10],[1000,40,70,1000,3,-15],[1000,5,0,1000,5,-40]],c:['ՄՈՏ 80 000 ԶԻՆՎՈՐ','Հարք գավառ'],s:'Տարբեր հայկական թագավորությունների զինվորները հավաքվեցին Հարք գավառում՝ մոտ ութսուն հազար մարդ։ Տեսնելով հայկական զորքի հզորությունը՝ Չմշկիկը դաշինք կնքեց Աշոտ III-ի հետ։'},
+{d:30,m:3,k:[[-8,14,62,-26,5,-14],[-44,16,22,-26,5,-14]],c:['ՍՄԲԱՏ II ՏԻԵԶԵՐԱԿԱԼ','977–989 թթ.'],s:'977 թվականից գահակալեց Սմբատ II-ը՝ մինչև 989 թվականը։ Նրա օրոք շարունակվեց Անիի զարգացումը և ընդլայնվեց պաշտպանական համակարգը։ Առանձնանում է 988 թվականի միջնորդությունը վրաց-աբխազական հարաբերություններում։'},
+{d:36,m:3,k:[[-95,34,75,0,4,0],[-10,30,12,50,2,-15],[95,36,-65,0,0,0]],s:'Անիի փառքը՝ եկեղեցիներ, պարիսպներ, փողոցներ և միջնադարյան ճարտարապետություն։ Աշոտ III-ի և Սմբատ II-ի օրոք քաղաքը հզորանում և զարգանում էր։'},
+{d:30,m:3,sunset:1,nosub:1,k:[[10,25,45,0,5,0],[70,80,330,0,12,0]],c:['','Աշոտ III Ողորմածի և Սմբատ II Տիեզերակալի գործունեությունը նպաստեց Անիի վերելքին և Բագրատունյաց Հայաստանի քաղաքական ու ռազմական դիրքերի ամրապնդմանը։'],s:'Աշոտ III Ողորմածի և Սմբատ II Տիեզերակալի գործունեությունը նպաստեց Անիի վերելքին և Բագրատունյաց Հայաստանի քաղաքական ու ռազմական դիրքերի ամրապնդմանը։'}];
+let TOT=0;S.forEach(s=>{s.b=TOT;TOT+=s.d;s.e=TOT;const q=(s.s||'').split('։').map(x=>x.trim()).filter(Boolean),L=q.join('').length;let a=0;s.q=q.map(x=>[x+'։',(a+=x.length)/L])});
+/* ---------- 3D ---------- */
+const C2=$('c2'),C3=$('c3'),g=C2.getContext('2d');
+const R=new THREE.WebGLRenderer({canvas:C3,antialias:true}),sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(55,1,.5,3000);
+const DAY=new THREE.Color(0xe0c496),INT=new THREE.Color(0x1a100a),SUNC=new THREE.Color(0xc5632a),SKYC=new THREE.Color(),col=new THREE.Color(),d=new THREE.Object3D();
+sc.background=SKYC;sc.fog=new THREE.Fog(SKYC,90,700);
+const sun=new THREE.DirectionalLight(0xffdca0,1.2),hemi=new THREE.HemisphereLight(0xfff1d6,0x5b3b20,.75);sun.position.set(-90,100,60);sc.add(sun,hemi);
+const mat=c=>new THREE.MeshLambertMaterial({color:c,flatShading:true}),B=THREE.BoxGeometry,Cy=THREE.CylinderGeometry,Co=THREE.ConeGeometry;
+const add=(G,c,x,y,z,p=sc)=>{const m=new THREE.Mesh(G,mat(c));m.position.set(x,y,z);p.add(m);return m};
+add(new B(3000,2,3000),0x8c7a4c,0,-15,0);add(new B(130,15,96),0xb59b6a,0,-7.5,0);
+add(new B(3000,.4,26),0x5f8087,0,-13.9,62);add(new B(3000,.4,26),0x5f8087,0,-13.9,-62);
+for(let i=0;i<60;i++){const a=rnd()*6.283,r=260+rnd()*500,h=50+rnd()*130;add(new Co(60+rnd()*80,h,6),[0x7a6240,0x8d7650,0x69513a][i%3],Math.cos(a)*r,h/2-14,Math.sin(a)*r)}
+add(new Co(180,300,7),0x8a7352,-380,136,-520);add(new Co(48,80,7),0xf2ead8,-380,246,-520);
+/* walls */
+const segs=[],NS_=[];
+(function(){const pts=[];for(let x=-62;x<62;x+=6.2)pts.push([x,-45,0]);for(let z=-45;z<45;z+=6)pts.push([62,z,1]);for(let x=62;x>-62;x-=6.2)pts.push([x,45,0]);for(let z=45;z>-45;z-=6)pts.push([-62,z,1]);
+const gw=new B(6.4,6,2);gw.translate(0,3,0);const gt=new Cy(2.2,2.4,9,8);gt.translate(0,4.5,0);
+pts.forEach((q,i)=>{const w=add(gw,0xc4a876,q[0],0,q[1]);if(q[2])w.rotation.y=Math.PI/2;const o={w,x:q[0],z:q[1]};if(i%3==0){o.t=add(gt,0xb8995f,q[0],0,q[1]);add(new Co(2.6,3,8),0x6b3a22,0,10.5,0,o.t)}segs.push(o)});
+add(new B(4,5,2.4),0x2a1a0e,0,2.5,-45);add(new B(5,.6,2.6),0xc9973f,0,5.3,-45);add(new B(4,5,2.4),0x2a1a0e,0,2.5,45);add(new B(5,.6,2.6),0xc9973f,0,5.3,45)})();
+/* churches, palace, market, houses */
+const CH=[[14,-8,1.5],[-34,18,1],[42,-22,.9],[-12,32,.9],[-48,-22,1],[0,22,.7],[44,8,.8]];
+CH.forEach(([x,z,s])=>{const G=new THREE.Group();G.position.set(x,0,z);sc.add(G);add(new B(10*s,5*s,4*s),0xd8c39a,0,2.5*s,0,G);add(new B(4*s,5*s,10*s),0xd8c39a,0,2.5*s,0,G);add(new Cy(2.2*s,2.2*s,3*s,12),0xcdb48a,0,6.5*s,0,G);add(new Co(2.4*s,4*s,12),0xb59467,0,10*s,0,G);add(new B(.3*s,1.6*s,.3*s),0xc9973f,0,12.8*s,0,G)});
+const PAL=new THREE.Group();PAL.position.set(-26,0,-14);sc.add(PAL);add(new B(24,7,14),0xcdb48a,0,3.5,0,PAL);add(new B(26,1,16),0x6b3a22,0,7.5,0,PAL);add(new Cy(2.5,2.8,3,12),0xd8c39a,0,9.5,0,PAL);add(new Co(2.7,3,12),0xb59467,0,12.5,0,PAL);
+for(let i=0;i<8;i++)add(new Cy(.5,.5,7,8),0xe0cfa6,-10.5+i*3,3.5,7.6,PAL);
+const stallC=[0x9a3b2a,0xc9973f,0x4f6a52,0x7a5a3a];for(let i=0;i<16;i++){const x=21+(i%4)*5.5,z=15+(i/4|0)*5;add(new B(3,.8,2),0x8a6a40,x,.4,z);add(new B(3.4,.3,2.6),stallC[i%4],x,2.4,z)}
+const HN=320,hs=new THREE.InstancedMesh(new B(1,1,1),mat(0xffffff),HN);let hn=0;
+while(hn<HN){const x=(rnd()-.5)*116,z=(rnd()-.5)*84;if(CH.some(c=>Math.hypot(x-c[0],z-c[1])<c[2]*8)||Math.hypot(x+26,z+14)<18||Math.hypot(x-28,z-22)<12)continue;const w=2+rnd()*2.5,h=1.5+rnd()*2.5;d.position.set(x,h/2,z);d.scale.set(w,h,2+rnd()*2.5);d.rotation.y=0;d.updateMatrix();hs.setMatrixAt(hn,d.matrix);hs.setColorAt(hn++,col.setHex(0xb59b6a).offsetHSL(0,0,(rnd()-.5)*.14))}
+sc.add(hs);d.scale.set(1,1,1);
+/* people + stones */
+const PN=150,pe=new THREE.InstancedMesh(new Cy(.3,.3,1.4,5),mat(0xffffff),PN),st=new THREE.InstancedMesh(new B(.9,.6,.9),mat(0x9c8a68),40),hx=[],hz=[];
+for(let k=0;k<PN;k++){const mk=k<70;hx.push(mk?20+rnd()*22:(rnd()-.5)*110);hz.push(mk?14+rnd()*16:(rnd()-.5)*80);pe.setColorAt(k,col.setHex([0x7a2a1a,0x4f5a3a,0x8a6a40,0x3a4a6a,0xb8893a][k%5]))}
+sc.add(pe,st);
+/* palace interior */
+const IN=new THREE.Group();IN.position.set(600,0,0);sc.add(IN);
+add(new B(40,.5,60),0x6b4a2b,0,-.25,-4,IN);add(new B(40,16,1),0xb59b6a,0,8,-24,IN);add(new B(1,16,60),0xa88c5c,-20,8,-4,IN);add(new B(1,16,60),0xa88c5c,20,8,-4,IN);
+add(new B(5,.06,46),0x7a1f1f,0,.05,-2,IN);add(new B(.5,.08,46),0xc9973f,-2.7,.06,-2,IN);add(new B(.5,.08,46),0xc9973f,2.7,.06,-2,IN);
+for(let i=0;i<6;i++)for(const sx of[-10,10])add(new Cy(.8,.9,12,10),0xcdb48a,sx,6,-18+i*6,IN);
+add(new B(4,2,3),0xc9973f,0,1,-17,IN);add(new B(4,6,.6),0xc9973f,0,4,-19,IN);
+function fig(x,z,c,s=1,crown){add(new Cy(.6*s,.8*s,2.2*s,8),c,x,1.1*s+(crown?1.8:0),z,IN);add(new THREE.SphereGeometry(.45*s,8,6),0xd9a77c,x,2.6*s+(crown?1.8:0),z,IN);if(crown)add(new Cy(.5,.5,.4,8),0xc9973f,x,3.4+1.8,z,IN)}
+fig(0,-17,0x7a1f1f,1.1,1);[[-6,-8],[6,-8],[-6,0],[6,0]].forEach(([x,z])=>fig(x,z,0x3a2a1a));
+const tl1=new THREE.PointLight(0xffb060,1.3,45),tl2=new THREE.PointLight(0xffb060,1.3,45);tl1.position.set(592,9,-10);tl2.position.set(608,9,-10);sc.add(tl1,tl2);
+/* army */
+const ARM=new THREE.Group();ARM.position.set(1000,0,0);sc.add(ARM);add(new B(420,.4,420),0x8a7a45,0,-.2,-20,ARM);
+const KC=[0x8a2f22,0x2f5f6e,0x5d7a3a,0x6b3a7a,0xb8893a],so=new THREE.InstancedMesh(new Cy(.35,.35,1.7,5),mat(0xffffff),3600),bn=[];let n=0;
+for(let r=0;r<2;r++)for(let b=0;b<5;b++){for(let a=0;a<36;a++)for(let c=0;c<10;c++){d.position.set(-110+b*55+a*1.4-25,.85,-r*22-c*1.4);d.updateMatrix();so.setMatrixAt(n,d.matrix);so.setColorAt(n++,col.setHex(KC[b]))}
+if(!r){const x=-110+b*55;add(new Cy(.08,.08,7,5),0x3a2412,x,3.5,3,ARM);const f=add(new THREE.PlaneGeometry(3,1.8),KC[b],x+1.6,6,3,ARM);f.material.side=2;bn.push(f)}}
+ARM.add(so);
+/* ---------- 2D map ---------- */
+let W,H,tex;
+function size(){const r=Math.min(devicePixelRatio||1,2);W=C2.width=innerWidth*r|0;H=C2.height=innerHeight*r|0;R.setPixelRatio(r);R.setSize(innerWidth,innerHeight,false);cam.aspect=W/H;cam.updateProjectionMatrix();
+tex=document.createElement('canvas');tex.width=W;tex.height=H;const t=tex.getContext('2d'),gr=t.createRadialGradient(W/2,H/2,H*.2,W/2,H/2,W*.7);gr.addColorStop(0,'#ead9b0');gr.addColorStop(1,'#a8844e');t.fillStyle=gr;t.fillRect(0,0,W,H);
+for(let i=0;i<7000;i++){t.fillStyle=`rgba(${60+rnd()*40|0},${30+rnd()*30|0},10,${rnd()*.08})`;t.fillRect(rnd()*W,rnd()*H,1+rnd()*3,1+rnd()*3)}
+t.strokeStyle='#8a5a22';t.fillStyle='#8a5a22';t.lineWidth=W/400;t.strokeRect(W*.02,H*.03,W*.96,H*.94);for(let x=W*.03;x<W*.97;x+=W/60){for(const y of[H*.045,H*.955]){t.save();t.translate(x,y);t.rotate(.785);t.fillRect(-W/400,-W/400,W/200,W/200);t.restore()}}
+for(let y=H*.06;y<H*.94;y+=H/36)for(const x of[W*.035,W*.965])t.fillRect(x-W/500,y,W/250,W/250)}
+const N={Ani:[.66,.27],Kars:[.56,.33],Tayk:[.40,.20],Arsh:[.46,.40],Kays:[.58,.50],Taron:[.30,.65],Vasp:[.62,.75],Hark:[.36,.52],Syun:[.80,.78],Lori:[.66,.13],Par:[.76,.19]};
+const LB={Ani:'Անի',Kars:'Կարս',Tayk:'Տայք',Arsh:'Արշարունիք',Kays:'Կայսիկների ամիրայություն',Taron:'Արևմտյան Տարոն',Vasp:'Վասպուրական',Hark:'Հարք',Syun:'Սյունիք',Lori:'Լոռի',Par:'Փառիսոս'};
+const HP=[[.17,.30],[.30,.12],[.50,.07],[.70,.05],[.88,.16],[.92,.40],[.90,.70],[.84,.88],[.62,.93],[.40,.90],[.22,.78],[.15,.55]];
+const F=(w,k)=>`${w} ${W/k}px "Noto Serif Armenian",Sylfaen,serif`;
+function halo(k,r,c,a){const[x,y]=N[k],gr=g.createRadialGradient(x*W,y*H,0,x*W,y*H,r*W);gr.addColorStop(0,c);gr.addColorStop(1,'rgba(0,0,0,0)');g.globalAlpha=a;g.fillStyle=gr;g.beginPath();g.arc(x*W,y*H,r*W,0,6.3);g.fill();g.globalAlpha=1}
+function pt(k,a,name,fs=62){if(a<=0)return;const[x,y]=N[k];g.globalAlpha=a;g.fillStyle='#c9973f';g.shadowColor='#c9973f';g.shadowBlur=W/60;g.beginPath();g.arc(x*W,y*H,W/190,0,6.3);g.fill();g.shadowBlur=0;g.fillStyle='#2a1a0e';g.font=F(700,fs);g.textAlign='center';g.fillText(name||LB[k],x*W,y*H-W/90);g.globalAlpha=1}
+function line(a,b,q,c,w=W/300){const[x0,y0]=N[a],[x1,y1]=N[b];g.globalAlpha=1;g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.moveTo(x0*W,y0*H);g.lineTo((x0+(x1-x0)*q)*W,(y0+(y1-y0)*q)*H);g.stroke()}
+function txt(s,x,y,fs,c,a=1){g.globalAlpha=a;g.fillStyle=c;g.font=F(700,fs);g.textAlign='center';g.fillText(s,x*W,y*H);g.globalAlpha=1}
+function map(v,p){g.globalAlpha=1;g.drawImage(tex,0,0);const hl=v=='intro'?sm(cl(p*1.6)):1;
+g.globalAlpha=.55*hl;g.fillStyle='#cfb585';g.beginPath();HP.forEach((a,i)=>{const b=HP[(i+1)%12],mx=(a[0]+b[0])/2*W,my=(a[1]+b[1])/2*H;i?g.quadraticCurveTo(a[0]*W,a[1]*H,mx,my):g.moveTo(mx,my)});g.closePath();g.fill();g.strokeStyle='#6b4a2b';g.lineWidth=W/500;g.setLineDash([W/150,W/300]);g.stroke();g.setLineDash([]);
+g.globalAlpha=.35*hl;g.fillStyle='#6b4a2b';let q=5;for(let i=0;i<50;i++){const x=(.2+((i*37)%70)/100)*W,y=(.12+((i*53)%72)/100)*H;g.beginPath();g.moveTo(x,y);g.lineTo(x+W/90,y+W/60);g.lineTo(x-W/90,y+W/60);g.fill()}
+g.globalAlpha=.8*hl;g.fillStyle='#7f9ea0';for(const[x,y,rx,ry]of[[.5,.66,.05,.045],[.83,.37,.03,.04]]){g.beginPath();g.ellipse(x*W,y*H,rx*W,ry*H,0,0,6.3);g.fill()}
+g.globalAlpha=1;txt('Վանա լիճ',.5,.66,90,'#2f4a50',hl);txt('Սևանա լիճ',.83,.37,100,'#2f4a50',hl);
+if(v=='intro'){txt('Բագրատունյաց Հայաստան',.54,.5,36,'#3a2412',cl(p*3-.5));halo('Ani',.07,'rgba(201,151,63,.9)',cl(p*3-1.5));pt('Ani',cl((p-.5)*4))}
+if(v=='move'){pt('Kars',cl(p*5));const a=cl((p-.3)/.4);if(a>0){const[x0,y0]=N.Kars,[x1,y1]=N.Ani;g.strokeStyle='#7a2a1a';g.lineWidth=W/200;g.beginPath();for(let t=0;t<=a;t+=.02){const u=1-t,x=u*u*x0+2*u*t*.6+t*t*x1,y=u*u*y0+2*u*t*.24+t*t*y1;t?g.lineTo(x*W,y*H):g.moveTo(x*W,y*H)}g.stroke()}
+const b=cl((p-.6)*4);halo('Ani',.04+.03*Math.sin(p*30)*b,'rgba(201,151,63,.95)',b);pt('Ani',b);txt('961 թ.',.14,.9,18,'#3a2412',cl(p*4))}
+if(v=='byz'){const gr=g.createLinearGradient(0,0,W*.16,0);gr.addColorStop(0,'rgba(122,42,26,.55)');gr.addColorStop(1,'rgba(122,42,26,0)');g.fillStyle=gr;g.fillRect(0,0,W*.16,H);g.save();g.translate(W*.06,H*.5);g.rotate(-1.5708);txt('Բյուզանդական կայսրություն',0,0,40,'#f0dcb0',cl(p*5));g.restore();
+['Kays','Arsh','Taron','Tayk','Vasp'].forEach((k,i)=>{const a=cl((p-.1-i*.15)*5);halo(k,.08,'rgba(201,151,63,.85)',a*.9);pt(k,a,LB[k],66)})}
+if(v=='unity'){const K=[['Vasp','Վասպուրականի թագավորություն'],['Kars','Կարսի (Վանանդի) թագավորություն'],['Lori','Կյուրիկյան թագավորություն'],['Syun','Սյունիքի թագավորություն'],['Par','Փառիսոսի թագավորություն']],C=['rgba(122,42,26,.8)','rgba(47,95,110,.8)','rgba(93,122,58,.8)','rgba(107,58,122,.8)','rgba(184,137,58,.9)'];
+K.forEach((o,i)=>{const a=cl((p-.06-i*.12)*5);halo(o[0],.09,C[i],a*.8);pt(o[0],a,o[1],78)});K.forEach((o,i)=>line(o[0],'Ani',sm(cl((p-.72)*4)),'#c9973f',W/250));
+const b=cl((p-.8)*5);halo('Ani',.06+.02*Math.sin(p*40),'rgba(240,200,100,1)',b);pt('Ani',cl(p*5),'Անի')}
+if(v=='war'){const a=cl(p/.3),[hx_,hy_]=N.Hark;g.strokeStyle='#7a2a1a';g.lineWidth=W/150;g.beginPath();g.moveTo(.06*W,.42*H);g.lineTo((.06+(hx_-.06)*a)*W,(.42+(hy_-.42)*a)*H);g.stroke();txt('Հովհաննես Չմշկիկ',.12,.38,56,'#5a1a10',a);
+pt('Hark',cl(p*4),'Հարք');const m=cl((p-.3)/.45);if(m>0)['Vasp','Kars','Lori','Syun','Par','Ani'].forEach((k,i)=>{for(let j=0;j<7;j++){const u=cl(m-j*.05),[x,y]=N[k];g.fillStyle=KC_[i%5];g.beginPath();g.arc((x+(hx_-x)*u)*W,(y+(hy_-y)*u)*H,W/260,0,6.3);g.fill()}});
+const z=cl((p-.8)*5);if(z>0){line('Hark','Ani',z,'#c9973f',W/180);halo('Hark',.07,'rgba(240,200,100,1)',z)}pt('Ani',1)}
+g.globalAlpha=1}
+const KC_=['#8a2f22','#2f5f6e','#5d7a3a','#6b3a7a','#b8893a'];
+function ornament(a){const x=W/2,y=H*.4,r=H*.17;g.globalAlpha=a;g.strokeStyle=g.fillStyle='#c9973f';g.lineWidth=W/300;g.beginPath();g.arc(x,y,r,0,6.3);g.stroke();g.beginPath();g.arc(x,y,r*1.12,0,6.3);g.stroke();
+for(let i=0;i<16;i++){g.save();g.translate(x,y);g.rotate(i*.3927);g.beginPath();g.arc(0,-r*1.12,W/260,0,6.3);g.fill();g.restore()}
+g.beginPath();for(let i=0;i<16;i++){const A=i*.3927,rr=i%2?r*.55:r*.9;g.lineTo(x+Math.cos(A)*rr,y+Math.sin(A)*rr)}g.closePath();g.stroke();
+const t=r*.34,w=r*.1;g.fillRect(x-w,y-t,2*w,2*t);g.fillRect(x-t,y-w,2*t,2*w);for(const[dx,dy]of[[0,-t],[0,t],[-t,0],[t,0]]){g.beginPath();g.arc(x+dx,y+dy,w*1.2,0,6.3);g.fill()}g.globalAlpha=1}
+/* ---------- audio / voice ---------- */
+let AC,mg,voiceOn=true,hy=null;
+function music(){if(AC)return;AC=new AudioContext();mg=AC.createGain();mg.gain.value=.55;mg.connect(AC.destination);[73.4,110].forEach(f=>{const o=AC.createOscillator(),gn=AC.createGain();o.type='triangle';o.frequency.value=f;gn.gain.value=.1;o.connect(gn);gn.connect(mg);o.start()});
+const sc_=[293.7,311.1,369.99,392,440,466.2,587.3];(function note(){const o=AC.createOscillator(),f=AC.createBiquadFilter(),gn=AC.createGain(),v=AC.createOscillator(),vg=AC.createGain(),n=AC.currentTime;o.type='sawtooth';o.frequency.value=sc_[Math.random()*7|0];f.type='lowpass';f.frequency.value=800;v.frequency.value=5;vg.gain.value=4;v.connect(vg);vg.connect(o.frequency);gn.gain.setValueAtTime(0,n);gn.gain.linearRampToValueAtTime(.08,n+1);gn.gain.linearRampToValueAtTime(0,n+4);o.connect(f);f.connect(gn);gn.connect(mg);o.start(n);v.start(n);o.stop(n+4.2);v.stop(n+4.2);setTimeout(note,2200+Math.random()*2600)})()}
+function say(t){if(!('speechSynthesis' in window))return;speechSynthesis.cancel();if(!voiceOn||!hy||!t)return;const u=new SpeechSynthesisUtterance(t);u.voice=hy;u.lang=hy.lang;u.rate=.9;speechSynthesis.speak(u)}
+/* ---------- main ---------- */
+const T={t:0},tl=gsap.to(T,{t:TOT,duration:TOT,ease:'none',paused:true});let cur=-1;
+$('sk').max=TOT;
+function enter(s){$('card').innerHTML=s.c?(s.c[0]?`<h1>${s.c[0]}</h1>`:'')+(s.c[1]?`<p>${s.c[1]}</p>`:''):'';$('tag').textContent=s.m=='3'?'Պատմական վերակազմություն (համակարգչային անիմացիա)':'Սխեմատիկ քարտեզ՝ դիրքերը մոտավոր են';say(s.s)}
+function frame(){requestAnimationFrame(frame);const t=T.t;let i=S.findIndex(s=>t<s.e);if(i<0)i=S.length-1;const s=S[i],lt=t-s.b,p=cl(lt/s.d);if(i!=cur){cur=i;enter(s)}
+$('fade').style.opacity=cl(Math.max(1-lt/1.4,i<S.length-1?1-(s.d-lt)/1.4:0));
+if(s.m=='m'){C2.style.opacity=1;C3.style.opacity=0;map(s.v,p)}else{C3.style.opacity=1;r3(s,p,t,i);
+if(i==0){g.drawImage(tex,0,0);C2.style.opacity=1-cl(p*6)}else if(s.sunset){g.clearRect(0,0,W,H);const o=cl((p-.6)*3);if(o>0)ornament(o);C2.style.opacity=1}else C2.style.opacity=0}
+const f=cl((lt-.8)/(s.d-3)),q=s.q.find(x=>f<=x[1])||s.q[s.q.length-1];$('sub').textContent=(s.nosub||!q||lt<.8||lt>s.d-.8)?'':q[0];
+$('card').style.opacity=s.c?cl(Math.min(lt-1.5,s.d-1.5-lt)):0;$('sk').value=t;$('tm').textContent=(t/60|0)+':'+String(t%60|0).padStart(2,'0')}
+function r3(s,p,t,i){const e=sm(p);let a;if(s.o){const[r,y0,y1,a0,a1]=s.o,an=(a0+(a1-a0)*e)*Math.PI;a=[r*Math.cos(an),y0+(y1-y0)*e,r*Math.sin(an),0,3,0]}else{const n=s.k.length-1,f=e*n,j=Math.min(n-1,f|0);a=P(s.k[j],s.k[j+1],f-j)}
+cam.position.set(a[0],a[1],a[2]);cam.lookAt(a[3],a[4],a[5]);
+SKYC.copy(s.int?INT:DAY);if(s.sunset){SKYC.lerp(SUNC,cl(p*1.6));SKYC.lerp(INT,cl((p-.5)*2));sun.position.y=100-92*p;sun.position.x=-90+60*p}
+sun.intensity=s.int?.2:1.2*(s.sunset?1-.85*p:1);hemi.intensity=s.int?.35:.75*(s.sunset?1-.7*p:1);tl1.intensity=tl2.intensity=1.2+.3*Math.sin(t*13);
+for(const o of bn)o.rotation.y=Math.sin(t*2+o.position.x)*.25;
+const wp=s.walls?sm(cl(p*1.05)):1,NS=segs.length;segs.forEach((o,k)=>{const u=cl(wp*NS-k);o.w.scale.y=u||.001;if(o.t)o.t.scale.y=u||.001});
+for(let k=0;k<PN;k++){let x,z,y=.7;if(s.walls){const ph=(t*.25+k/PN)%1,o=segs[Math.min(NS-1,Math.floor(wp*(NS-1)*((k%7)+1)/7))];x=(1-ph)*0+o.x*ph;z=-30+(o.z*.93+0-(-30))*ph;y+=Math.abs(Math.sin(t*6+k))*.2}else{x=hx[k]+Math.sin(t*.1*(k%5+1)+k)*6;z=hz[k]+Math.cos(t*.12*(k%4+1)+k)*4}
+d.position.set(x,y,z);d.updateMatrix();pe.setMatrixAt(k,d.matrix);if(k<40){d.position.y=1.9;if(!s.walls)d.scale.set(0,0,0);d.updateMatrix();st.setMatrixAt(k,d.matrix);d.scale.set(1,1,1)}}
+pe.instanceMatrix.needsUpdate=st.instanceMatrix.needsUpdate=true;R.render(sc,cam)}
+size();addEventListener('resize',size);frame();
+$('go').onclick=()=>{music();if('speechSynthesis' in window){hy=speechSynthesis.getVoices().find(v=>/^hy/i.test(v.lang))||null}$('start').style.display='none';tl.play()};
+$('vn').textContent='Հայերեն պատմողի ձայնը կաշխատի, եթե սարքում տեղադրված է հայերեն ձայն. հակառակ դեպքում ենթագրերը ակտիվ են։';
+$('pp').onclick=()=>{if(tl.paused()){if(T.t>=TOT-.1)tl.restart();else tl.play();$('pp').textContent='❚❚';if('speechSynthesis' in window)speechSynthesis.resume()}else{tl.pause();$('pp').textContent='▶';if('speechSynthesis' in window)speechSynthesis.pause()}};
+$('sk').oninput=e=>{tl.time(+e.target.value);cur=-1};
+$('snd').onclick=()=>{voiceOn=!voiceOn;if(mg)mg.gain.value=voiceOn?.55:0;$('snd').style.opacity=voiceOn?1:.5;if(!voiceOn&&'speechSynthesis' in window)speechSynthesis.cancel()};
+$('fs').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();
+</script></body></html>
